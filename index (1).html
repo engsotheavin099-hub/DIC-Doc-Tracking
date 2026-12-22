@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Documents</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#fff);--fg:var(--tg-theme-text-color,#17212b);--muted:var(--tg-theme-hint-color,#707579);--card:var(--tg-theme-secondary-bg-color,#f1f3f5);--accent:var(--tg-theme-button-color,#2481cc);--on:var(--tg-theme-button-text-color,#fff)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,"Noto Sans Khmer",sans-serif;padding:12px 14px 80px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:19px;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{border:0;border-radius:10px;padding:8px 12px;background:var(--card);cursor:pointer}
+button.primary,.tabs button.on{background:var(--accent);color:var(--on)}
+input,select{width:100%;padding:9px 11px;border:1px solid transparent;border-radius:10px;background:var(--card)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stats div{background:var(--card);border-radius:12px;padding:8px;text-align:center;font-size:12px}
+.stats b{display:block;font-size:22px}
+.tabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.card{background:var(--card);border-radius:12px;padding:11px 12px;margin-bottom:8px}
+.card small{color:var(--muted);display:block}
+.card .row{display:flex;gap:8px;margin-top:8px}
+.card .row button{background:var(--bg)}
+.late,.card small.late{color:#d63b3b;font-weight:600}
+#add{position:fixed;left:14px;right:14px;bottom:12px;padding:12px}
+form label{display:block;margin:10px 0 3px;font-size:13px;color:var(--muted)}
+.actions{display:flex;gap:8px;margin-top:16px}
+.actions button{flex:1}
+#msg{color:var(--muted);text-align:center;padding:20px;white-space:pre-line}
+</style>
+</head>
+<body>
+<header><h1 data-t="title"></h1><button id="lang"></button></header>
+
+<main id="home">
+  <div class="stats">
+    <div><b id="sPending">0</b><span data-t="pending"></span></div>
+    <div><b id="sLate" class="late">0</b><span data-t="due"></span></div>
+    <div><b id="sDone">0</b><span data-t="done"></span></div>
+  </div>
+  <input id="q" type="search">
+  <div class="tabs" id="tabs">
+    <button data-f="all" data-t="all" class="on"></button><button data-f="in" data-t="in"></button><button data-f="out" data-t="out"></button><button data-f="pending" data-t="pending"></button><button data-f="due" data-t="due"></button>
+  </div>
+  <div id="msg"></div>
+  <div id="list"></div>
+  <button id="add" class="primary" data-t="add"></button>
+</main>
+
+<form id="form" hidden>
+  <label data-t="type"></label>
+  <select name="direction"><option value="in" data-t="in"></option><option value="out" data-t="out"></option></select>
+  <label data-t="number"></label><input name="number">
+  <label data-t="date"></label><input name="date" type="date" required>
+  <label data-t="party"></label><input name="party">
+  <label data-t="subject"></label><input name="subject" required>
+  <label data-t="dueDate"></label><input name="due" type="date">
+  <label data-t="file"></label><input name="file" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx">
+  <div class="actions"><button type="button" id="cancel" data-t="cancel"></button><button class="primary" id="save" data-t="save"></button></div>
+</form>
+
+<script>
+// Paste your Apps Script web app URL here. Empty = demo mode with sample data.
+const API_URL = 'https://script.google.com/macros/s/AKfycbx-vz0s2FGD_swHQagGIbKeG1MYIgvvbq03Q8hn3_FchfsJZ6XynCcw2U4AWfK0UAcY/exec';
+
+const T = {
+  km: {title:'ឯកសារប្រចាំថ្ងៃ',pending:'កំពុងរង់ចាំ',due:'ដល់កំណត់',done:'រួចរាល់',all:'ទាំងអស់',in:'ឯកសារចូល',out:'ឯកសារចេញ',add:'+ ចុះបញ្ជីឯកសារ',search:'ស្វែងរក…',type:'ប្រភេទ',number:'លេខឯកសារ',date:'កាលបរិច្ឆេទ',party:'ស្ថាប័នផ្ញើ / ទទួល',subject:'កម្មវត្ថុ',dueDate:'ថ្ងៃផុតកំណត់',file:'ភ្ជាប់ឯកសារ (មិនលើស 8MB)',cancel:'បោះបង់',save:'រក្សាទុក',open:'បើកឯកសារ',markDone:'សម្គាល់ថារួច',reopen:'បើកវិញ',loading:'កំពុងផ្ទុក…',empty:'គ្មានឯកសារ',denied:'អ្នកមិនទាន់មានសិទ្ធិទេ។ សូមផ្ញើលេខ ID នេះទៅអ្នកគ្រប់គ្រង៖ ',error:'មានបញ្ហា៖ ',big:'ឯកសារធំពេក',demo:'ទិន្នន័យសាកល្បង មិនត្រូវបានរក្សាទុកទេ'},
+  en: {title:'Daily Documents',pending:'Pending',due:'Due',done:'Done',all:'All',in:'Incoming',out:'Outgoing',add:'+ Register document',search:'Search…',type:'Type',number:'Document number',date:'Date',party:'From / To',subject:'Subject',dueDate:'Deadline',file:'Attach file (max 8MB)',cancel:'Cancel',save:'Save',open:'Open file',markDone:'Mark done',reopen:'Reopen',loading:'Loading…',empty:'No documents',denied:'You do not have access yet. Send this ID to your admin: ',error:'Problem: ',big:'File is too large',demo:'Demo data, nothing is saved'}
+};
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const $ = s => document.querySelector(s);
+let lang = 'km';
+try { lang = localStorage.getItem('lang') || 'km'; } catch (e) {}
+let docs = [], filter = 'all', note = 'loading', extra = '';
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const today = () => iso(new Date());
+const isDue = d => d.status === 'pending' && d.due && d.due <= today();
+
+async function api(action, data) {
+  if (!API_URL) return demo(action, data);
+  // text/plain avoids a CORS preflight, which Apps Script cannot answer
+  const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify({action, initData: tg ? tg.initData : '', ...data})});
+  const j = await r.json();
+  if (!j.ok) throw Object.assign(new Error(j.error), j);
+  return j;
+}
+const sample = [
+  {id:'1',direction:'in',number:'001/26',date:today(),party:'Ministry A',subject:'សំណើសុំរបាយការណ៍ប្រចាំខែ',due:today(),status:'pending',fileUrl:''},
+  {id:'2',direction:'out',number:'002/26',date:today(),party:'Department B',subject:'Meeting invitation',due:'',status:'done',fileUrl:''}
+];
+function demo(action, data) {
+  if (action === 'add') sample.unshift({...data.doc, id: String(Date.now()), status:'pending', fileUrl:''});
+  if (action === 'status') sample.find(d => d.id === data.id).status = data.status;
+  return {ok:true, docs: sample.map(d => ({...d}))};
+}
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function render() {
+  const t = T[lang];
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
+  $('#lang').textContent = lang === 'km' ? 'EN' : 'ខ្មែរ';
+  $('#q').placeholder = t.search;
+  $('#sPending').textContent = docs.filter(d => d.status === 'pending').length;
+  $('#sLate').textContent = docs.filter(isDue).length;
+  $('#sDone').textContent = docs.filter(d => d.status === 'done').length;
+  const q = $('#q').value.trim().toLowerCase();
+  const shown = docs.filter(d =>
+    (filter === 'all' || d.direction === filter || (filter === 'pending' && d.status === 'pending') || (filter === 'due' && isDue(d))) &&
+    [d.number, d.party, d.subject, d.date].join(' ').toLowerCase().includes(q));
+  $('#msg').textContent = note ? t[note] + extra : shown.length ? (API_URL ? '' : t.demo) : t.empty;
+  $('#list').replaceChildren(...shown.map(d => {
+    const c = el('div', '', 'card');
+    c.append(el('small', [t[d.direction], d.number, d.date].filter(Boolean).join(' · ')), el('strong', d.subject));
+    if (d.party) c.append(el('small', d.party));
+    if (d.due) c.append(el('small', t.dueDate + ': ' + d.due, isDue(d) ? 'late' : ''));
+    const row = el('div', '', 'row');
+    const b = el('button', d.status === 'done' ? '↺ ' + t.reopen : '✓ ' + t.markDone);
+    b.onclick = async () => {
+      b.disabled = true;
+      const status = d.status === 'done' ? 'pending' : 'done';
+      try { await api('status', {id: d.id, status}); d.status = status; render(); }
+      catch (e) { fail(e); b.disabled = false; }
+    };
+    row.append(b);
+    if (d.fileUrl.startsWith('https://')) {
+      const o = el('button', '📎 ' + t.open);
+      o.onclick = () => tg && tg.openLink ? tg.openLink(d.fileUrl) : window.open(d.fileUrl);
+      row.append(o);
+    }
+    c.append(row);
+    return c;
+  }));
+}
+function fail(e) {
+  const t = T[lang];
+  alert(e.error === 'denied' ? t.denied + e.userId : t.error + e.message);
+}
+async function load() {
+  try { docs = (await api('list')).docs; note = ''; }
+  catch (e) {
+    if (e.error === 'denied') { note = 'denied'; extra = String(e.userId); }
+    else { note = 'error'; extra = e.message; }
+    $('#add').hidden = true;
+  }
+  render();
+}
+function show(formOpen) { $('#form').hidden = !formOpen; $('#home').hidden = formOpen; scrollTo(0, 0); }
+
+$('#lang').onclick = () => { lang = lang === 'km' ? 'en' : 'km'; try { localStorage.setItem('lang', lang); } catch (e) {} render(); };
+$('#q').oninput = render;
+$('#tabs').onclick = e => {
+  if (!e.target.dataset.f) return;
+  filter = e.target.dataset.f;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b === e.target));
+  render();
+};
+$('#add').onclick = () => { $('#form').reset(); $('#form').date.value = today(); show(true); };
+$('#cancel').onclick = () => show(false);
+$('#form').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target, picked = f.elements.file.files[0];
+  if (picked && picked.size > 8 * 1024 * 1024) return alert(T[lang].big);
+  const doc = {};
+  ['direction','number','date','party','subject','due'].forEach(k => doc[k] = f.elements[k].value.trim());
+  $('#save').disabled = true;
+  try {
+    let file = null;
+    if (picked) {
+      const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(picked); });
+      file = {name: picked.name, type: picked.type || 'application/octet-stream', data};
+    }
+    await api('add', {doc, file});
+    show(false);
+    await load();
+  } catch (err) { fail(err); }
+  $('#save').disabled = false;
+};
+render();
+load();
+</script>
+</body>
+</html>
