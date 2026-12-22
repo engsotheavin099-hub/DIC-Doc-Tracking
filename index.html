@@ -6,36 +6,52 @@
 <title>Documents</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:var(--tg-theme-bg-color,#fff);--fg:var(--tg-theme-text-color,#17212b);--muted:var(--tg-theme-hint-color,#707579);--card:var(--tg-theme-secondary-bg-color,#f1f3f5);--accent:var(--tg-theme-button-color,#2481cc);--on:var(--tg-theme-button-text-color,#fff)}
-*{box-sizing:border-box}
+:root{--bg:var(--tg-theme-bg-color,#f4f6f8);--card:var(--tg-theme-secondary-bg-color,#fff);--fg:var(--tg-theme-text-color,#17212b);--muted:var(--tg-theme-hint-color,#707579);--accent:var(--tg-theme-button-color,#2481cc);--on:var(--tg-theme-button-text-color,#fff);--line:rgba(128,128,128,.22)}
+*{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,"Noto Sans Khmer",sans-serif;padding:12px 14px 80px}
-header{display:flex;justify-content:space-between;align-items:center}
-h1{font-size:19px;margin:0}
+html,body{overflow-x:hidden}
+body{margin:0 auto;max-width:640px;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,"Noto Sans Khmer",sans-serif;padding:14px 16px 84px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:18px;margin:0}
+h2{font-size:14px;margin:18px 0 6px}
 button,input,select{font:inherit;color:inherit}
-button{border:0;border-radius:10px;padding:8px 12px;background:var(--card);cursor:pointer}
-button.primary,.tabs button.on{background:var(--accent);color:var(--on)}
-input,select{width:100%;padding:9px 11px;border:1px solid transparent;border-radius:10px;background:var(--card)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
-.stats div{background:var(--card);border-radius:12px;padding:8px;text-align:center;font-size:12px}
-.stats b{display:block;font-size:22px}
-.tabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
-.card{background:var(--card);border-radius:12px;padding:11px 12px;margin-bottom:8px}
-.card small{color:var(--muted);display:block}
-.card .row{display:flex;gap:8px;margin-top:8px}
-.card .row button{background:var(--bg)}
-.late,.card small.late{color:#d63b3b;font-weight:600}
-#add{position:fixed;left:14px;right:14px;bottom:12px;padding:12px}
+button{border:1px solid var(--line);border-radius:10px;padding:6px 12px;background:var(--card);cursor:pointer}
+button.primary,.seg button.on,.tabs button.on,.chip.on{background:var(--accent);border-color:var(--accent);color:var(--on)}
+input,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;font-size:12px;color:var(--muted)}
+.stats b{display:block;font-size:22px;color:var(--fg)}
+.stats b.late{color:#d63b3b}
+.tabs{display:flex;gap:6px;margin:10px 0;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.tabs button{flex:none;border-radius:20px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+small{color:var(--muted);display:block;font-size:12px}
+.badge{font-size:11px;border-radius:20px;padding:0 9px;flex:none;background:rgba(224,154,0,.18);color:#b07800}
+.badge.done{background:rgba(46,160,67,.18);color:#2ea043}
+.badge.late{background:rgba(214,59,59,.18);color:#d63b3b}
+.card strong{display:block;margin:4px 0}
+.row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.row button{font-size:13px;padding:3px 10px}
+.comments{border-top:1px solid var(--line);margin-top:10px;padding-top:6px;font-size:13px}
+.comments form{display:flex;gap:6px;margin-top:6px}
+.comments input{padding:5px 10px}
+.line{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+#add{position:fixed;left:16px;right:16px;bottom:14px;max-width:608px;margin:auto;padding:12px}
 form label{display:block;margin:10px 0 3px;font-size:13px;color:var(--muted)}
 .actions{display:flex;gap:8px;margin-top:16px}
 .actions button{flex:1}
-#msg{color:var(--muted);text-align:center;padding:20px;white-space:pre-line}
+#msg{color:var(--muted);text-align:center;padding:14px;white-space:pre-line}
+#msg:empty{display:none}
 </style>
 </head>
 <body>
 <header><h1 data-t="title"></h1><button id="lang"></button></header>
 
 <main id="home">
+  <div class="seg" id="seg"><button data-v="docs" data-t="docs" class="on"></button><button data-v="report" data-t="report"></button></div>
+  <div id="docsView">
   <div class="stats">
     <div><b id="sPending">0</b><span data-t="pending"></span></div>
     <div><b id="sLate" class="late">0</b><span data-t="due"></span></div>
@@ -48,6 +64,12 @@ form label{display:block;margin:10px 0 3px;font-size:13px;color:var(--muted)}
   <div id="msg"></div>
   <div id="list"></div>
   <button id="add" class="primary" data-t="add"></button>
+  </div>
+  <div id="reportView" hidden>
+    <input id="month" type="month">
+    <div id="report"></div>
+    <div class="actions"><button id="sendReport" class="primary" data-t="sendReport"></button></div>
+  </div>
 </main>
 
 <form id="form" hidden>
@@ -67,14 +89,16 @@ form label{display:block;margin:10px 0 3px;font-size:13px;color:var(--muted)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbx-vz0s2FGD_swHQagGIbKeG1MYIgvvbq03Q8hn3_FchfsJZ6XynCcw2U4AWfK0UAcY/exec';
 
 const T = {
-  km: {title:'ឯកសារប្រចាំថ្ងៃ',pending:'កំពុងរង់ចាំ',due:'ដល់កំណត់',done:'រួចរាល់',all:'ទាំងអស់',in:'ឯកសារចូល',out:'ឯកសារចេញ',add:'+ ចុះបញ្ជីឯកសារ',search:'ស្វែងរក…',type:'ប្រភេទ',number:'លេខឯកសារ',date:'កាលបរិច្ឆេទ',party:'ស្ថាប័នផ្ញើ / ទទួល',subject:'កម្មវត្ថុ',dueDate:'ថ្ងៃផុតកំណត់',file:'ភ្ជាប់ឯកសារ (មិនលើស 8MB)',cancel:'បោះបង់',save:'រក្សាទុក',open:'បើកឯកសារ',markDone:'សម្គាល់ថារួច',reopen:'បើកវិញ',loading:'កំពុងផ្ទុក…',empty:'គ្មានឯកសារ',denied:'អ្នកមិនទាន់មានសិទ្ធិទេ។ សូមផ្ញើលេខ ID នេះទៅអ្នកគ្រប់គ្រង៖ ',error:'មានបញ្ហា៖ ',big:'ឯកសារធំពេក',demo:'ទិន្នន័យសាកល្បង មិនត្រូវបានរក្សាទុកទេ'},
-  en: {title:'Daily Documents',pending:'Pending',due:'Due',done:'Done',all:'All',in:'Incoming',out:'Outgoing',add:'+ Register document',search:'Search…',type:'Type',number:'Document number',date:'Date',party:'From / To',subject:'Subject',dueDate:'Deadline',file:'Attach file (max 8MB)',cancel:'Cancel',save:'Save',open:'Open file',markDone:'Mark done',reopen:'Reopen',loading:'Loading…',empty:'No documents',denied:'You do not have access yet. Send this ID to your admin: ',error:'Problem: ',big:'File is too large',demo:'Demo data, nothing is saved'}
+  km: {title:'ឯកសារប្រចាំថ្ងៃ',pending:'កំពុងរង់ចាំ',due:'ដល់កំណត់',done:'រួចរាល់',all:'ទាំងអស់',in:'ឯកសារចូល',out:'ឯកសារចេញ',add:'+ ចុះបញ្ជីឯកសារ',search:'ស្វែងរក…',docs:'ឯកសារ',report:'របាយការណ៍',total:'សរុប',late:'ហួសកំណត់',parties:'តាមស្ថាប័ន',comment:'មតិយោបល់…',sendReport:'ផ្ញើរបាយការណ៍ទៅ Telegram',sent:'បានផ្ញើហើយ',none:'គ្មាន',type:'ប្រភេទ',number:'លេខឯកសារ',date:'កាលបរិច្ឆេទ',party:'ស្ថាប័នផ្ញើ / ទទួល',subject:'កម្មវត្ថុ',dueDate:'ថ្ងៃផុតកំណត់',file:'ភ្ជាប់ឯកសារ (មិនលើស 8MB)',cancel:'បោះបង់',save:'រក្សាទុក',open:'បើកឯកសារ',markDone:'សម្គាល់ថារួច',reopen:'បើកវិញ',loading:'កំពុងផ្ទុក…',empty:'គ្មានឯកសារ',denied:'អ្នកមិនទាន់មានសិទ្ធិទេ។ សូមផ្ញើលេខ ID នេះទៅអ្នកគ្រប់គ្រង៖ ',error:'មានបញ្ហា៖ ',big:'ឯកសារធំពេក',demo:'ទិន្នន័យសាកល្បង មិនត្រូវបានរក្សាទុកទេ'},
+  en: {title:'Daily Documents',pending:'Pending',due:'Due',done:'Done',all:'All',in:'Incoming',out:'Outgoing',add:'+ Register document',search:'Search…',docs:'Documents',report:'Report',total:'Total',late:'Overdue',parties:'By sender / receiver',comment:'Comment…',sendReport:'Send report to Telegram',sent:'Sent',none:'None',type:'Type',number:'Document number',date:'Date',party:'From / To',subject:'Subject',dueDate:'Deadline',file:'Attach file (max 8MB)',cancel:'Cancel',save:'Save',open:'Open file',markDone:'Mark done',reopen:'Reopen',loading:'Loading…',empty:'No documents',denied:'You do not have access yet. Send this ID to your admin: ',error:'Problem: ',big:'File is too large',demo:'Demo data, nothing is saved'}
 };
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 const $ = s => document.querySelector(s);
 let lang = 'km';
 try { lang = localStorage.getItem('lang') || 'km'; } catch (e) {}
+const EMOJIS = ['👍','👀','✅','❗'];
+const open_ = new Set();
 let docs = [], filter = 'all', note = 'loading', extra = '';
 const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const today = () => iso(new Date());
@@ -96,7 +120,10 @@ const sample = [
 function demo(action, data) {
   if (action === 'add') sample.unshift({...data.doc, id: String(Date.now()), status:'pending', fileUrl:''});
   if (action === 'status') sample.find(d => d.id === data.id).status = data.status;
-  return {ok:true, docs: sample.map(d => ({...d}))};
+  const d = sample.find(x => x.id === data?.id);
+  if (action === 'react') { const r = d.reactions ||= {}; if (r[data.emoji]) delete r[data.emoji]; else r[data.emoji] = {names:['You'], mine:true}; }
+  if (action === 'comment') (d.comments ||= []).push({name:'You', text:data.text});
+  return {ok:true, docs: sample.map(d => ({reactions:{}, comments:[], ...d}))};
 }
 
 function el(tag, text, cls) {
@@ -118,28 +145,72 @@ function render() {
     (filter === 'all' || d.direction === filter || (filter === 'pending' && d.status === 'pending') || (filter === 'due' && isDue(d))) &&
     [d.number, d.party, d.subject, d.date].join(' ').toLowerCase().includes(q));
   $('#msg').textContent = note ? t[note] + extra : shown.length ? (API_URL ? '' : t.demo) : t.empty;
-  $('#list').replaceChildren(...shown.map(d => {
-    const c = el('div', '', 'card');
-    c.append(el('small', [t[d.direction], d.number, d.date].filter(Boolean).join(' · ')), el('strong', d.subject));
-    if (d.party) c.append(el('small', d.party));
-    if (d.due) c.append(el('small', t.dueDate + ': ' + d.due, isDue(d) ? 'late' : ''));
-    const row = el('div', '', 'row');
-    const b = el('button', d.status === 'done' ? '↺ ' + t.reopen : '✓ ' + t.markDone);
-    b.onclick = async () => {
-      b.disabled = true;
-      const status = d.status === 'done' ? 'pending' : 'done';
-      try { await api('status', {id: d.id, status}); d.status = status; render(); }
-      catch (e) { fail(e); b.disabled = false; }
-    };
-    row.append(b);
-    if (d.fileUrl.startsWith('https://')) {
-      const o = el('button', '📎 ' + t.open);
-      o.onclick = () => tg && tg.openLink ? tg.openLink(d.fileUrl) : window.open(d.fileUrl);
-      row.append(o);
-    }
-    c.append(row);
-    return c;
+  $('#list').replaceChildren(...shown.map(card));
+  renderReport();
+}
+function btn(text, onclick, cls) {
+  const b = el('button', text, cls);
+  b.type = 'button';
+  b.onclick = async () => {
+    b.disabled = true;
+    try { await onclick(); } catch (e) { fail(e); }
+    b.disabled = false;
+  };
+  return b;
+}
+async function reload() { docs = (await api('list')).docs; render(); }
+function card(d) {
+  const t = T[lang], c = el('div', '', 'card'), top = el('div', '', 'top');
+  const state = d.status === 'done' ? ['done', t.done] : isDue(d) ? ['late', t.due] : ['', t.pending];
+  top.append(el('small', [(d.direction === 'in' ? '📥 ' : '📤 ') + t[d.direction], d.number, d.date].filter(Boolean).join(' · ')), el('span', state[1], 'badge ' + state[0]));
+  c.append(top, el('strong', d.subject));
+  if (d.party) c.append(el('small', d.party));
+  if (d.due) c.append(el('small', t.dueDate + ': ' + d.due));
+  const reacts = el('div', '', 'row');
+  EMOJIS.forEach(m => {
+    const r = (d.reactions || {})[m];
+    const b = btn(m + (r ? ' ' + r.names.length : ''), async () => { await api('react', {id:d.id, emoji:m}); await reload(); }, 'chip' + (r && r.mine ? ' on' : ''));
+    if (r) b.title = r.names.join(', ');
+    reacts.append(b);
+  });
+  reacts.append(btn('💬 ' + (d.comments || []).length, () => { open_.has(d.id) ? open_.delete(d.id) : open_.add(d.id); render(); }));
+  c.append(reacts);
+  const row = el('div', '', 'row');
+  row.append(btn(d.status === 'done' ? '↺ ' + t.reopen : '✓ ' + t.markDone, async () => {
+    await api('status', {id:d.id, status: d.status === 'done' ? 'pending' : 'done'}); await reload();
   }));
+  if (d.fileUrl.startsWith('https://')) row.append(btn('📎 ' + t.open, () => { tg && tg.openLink ? tg.openLink(d.fileUrl) : window.open(d.fileUrl); }));
+  c.append(row);
+  if (open_.has(d.id)) {
+    const box = el('div', '', 'comments');
+    (d.comments || []).forEach(m => { const p = el('div'); p.append(el('b', m.name + ': '), m.text); box.append(p); });
+    const f = el('form'), input = el('input'), send = el('button', '➤', 'primary');
+    input.placeholder = t.comment; input.maxLength = 500; input.required = true;
+    f.append(input, send);
+    f.onsubmit = async e => {
+      e.preventDefault(); send.disabled = true;
+      try { await api('comment', {id:d.id, text:input.value.trim()}); await reload(); }
+      catch (err) { fail(err); send.disabled = false; }
+    };
+    box.append(f); c.append(box);
+  }
+  return c;
+}
+function renderReport() {
+  const t = T[lang], month = $('#month').value;
+  const list = docs.filter(d => d.date.slice(0, 7) === month);
+  const late = list.filter(d => d.status === 'pending' && d.due && d.due < today());
+  const box = $('#report'), stats = el('div', '', 'stats');
+  [[t.total, list.length], [t.in, list.filter(d => d.direction === 'in').length], [t.out, list.filter(d => d.direction === 'out').length],
+   [t.done, list.filter(d => d.status === 'done').length], [t.pending, list.filter(d => d.status === 'pending').length], [t.late, late.length]]
+    .forEach(([label, n], i) => { const x = el('div'); x.append(el('b', String(n), i === 5 ? 'late' : ''), label); stats.append(x); });
+  stats.style.marginTop = '12px';
+  const line = (a, b) => { const x = el('div', '', 'line'); x.append(el('span', a), el('span', b)); return x; };
+  const parties = {};
+  list.forEach(d => { if (d.party) parties[d.party] = (parties[d.party] || 0) + 1; });
+  const top = Object.entries(parties).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  box.replaceChildren(stats, el('h2', t.late), ...(late.length ? late.map(d => line(d.subject, d.due)) : [el('small', t.none)]),
+    el('h2', t.parties), ...(top.length ? top.map(([p, n]) => line(p, String(n))) : [el('small', t.none)]));
 }
 function fail(e) {
   const t = T[lang];
@@ -158,6 +229,21 @@ function show(formOpen) { $('#form').hidden = !formOpen; $('#home').hidden = for
 
 $('#lang').onclick = () => { lang = lang === 'km' ? 'en' : 'km'; try { localStorage.setItem('lang', lang); } catch (e) {} render(); };
 $('#q').oninput = render;
+$('#month').value = today().slice(0, 7);
+$('#month').onchange = render;
+$('#seg').onclick = e => {
+  const v = e.target.dataset.v;
+  if (!v) return;
+  $('#docsView').hidden = v !== 'docs'; $('#reportView').hidden = v !== 'report';
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b === e.target));
+};
+$('#sendReport').onclick = async () => {
+  if (!$('#month').value) return;
+  $('#sendReport').disabled = true;
+  try { await api('report', {month: $('#month').value}); alert(T[lang].sent); }
+  catch (e) { fail(e); }
+  $('#sendReport').disabled = false;
+};
 $('#tabs').onclick = e => {
   if (!e.target.dataset.f) return;
   filter = e.target.dataset.f;
