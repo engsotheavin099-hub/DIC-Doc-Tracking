@@ -44,10 +44,27 @@ form label{display:block;margin:10px 0 3px;font-size:13px;color:var(--muted)}
 .actions button{flex:1}
 #msg{color:var(--muted);text-align:center;padding:14px;white-space:pre-line}
 #msg:empty{display:none}
+#showAll{width:100%;margin-bottom:10px}
+.work button{flex:1;padding:8px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:#2ea043}
+body{font-size:16px;padding-top:0}
+header{background:linear-gradient(135deg,#14507f,#2787c9);color:#fff;margin:0 -16px;padding:16px;border-radius:0 0 18px 18px}
+header h1{font-size:19px;line-height:1.5}
+header small{color:rgba(255,255,255,.85)}
+header button{background:rgba(255,255,255,.18);border-color:transparent;color:#fff}
+.card{border-left:5px solid #8a96a3}
+.card.late{border-left-color:#d63b3b}
+.card.soon{border-left-color:#e8920c}
+.card.done{border-left-color:#2ea043}
+.head{cursor:pointer}
+.card strong{font-size:16px}
+.more{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
+.danger{color:#d63b3b}
 </style>
 </head>
 <body>
-<header><h1 data-t="title"></h1><button id="lang"></button></header>
+<header><div><h1 data-t="title"></h1><small id="office"></small></div><button id="lang"></button></header>
 
 <main id="home">
   <div class="seg" id="seg"><button data-v="docs" data-t="docs" class="on"></button><button data-v="report" data-t="report"></button></div>
@@ -59,20 +76,23 @@ form label{display:block;margin:10px 0 3px;font-size:13px;color:var(--muted)}
   </div>
   <input id="q" type="search">
   <div class="tabs" id="tabs">
-    <button data-f="all" data-t="all" class="on"></button><button data-f="in" data-t="in"></button><button data-f="out" data-t="out"></button><button data-f="pending" data-t="pending"></button><button data-f="due" data-t="due"></button>
+    <button data-f="all" data-t="all" class="on"></button><button data-f="mine" data-t="mine"></button><button data-f="free" data-t="free"></button><button data-f="in" data-t="in"></button><button data-f="out" data-t="out"></button><button data-f="pending" data-t="pending"></button><button data-f="due" data-t="due"></button>
   </div>
   <div id="msg"></div>
+  <button id="showAll" data-t="showAll" hidden></button>
   <div id="list"></div>
   <button id="add" class="primary" data-t="add"></button>
   </div>
   <div id="reportView" hidden>
     <input id="month" type="month">
     <div id="report"></div>
-    <div class="actions"><button id="sendReport" class="primary" data-t="sendReport"></button></div>
+    <div class="actions"><button id="sendReport" class="primary" data-t="sendReport"></button><button id="export" data-t="export"></button></div>
+    <div class="actions"><button id="pdf" data-t="pdf"></button></div>
   </div>
 </main>
 
 <form id="form" hidden>
+  <h2 id="formTitle"></h2>
   <label data-t="type"></label>
   <select name="direction"><option value="in" data-t="in"></option><option value="out" data-t="out"></option></select>
   <label data-t="number"></label><input name="number">
@@ -80,7 +100,8 @@ form label{display:block;margin:10px 0 3px;font-size:13px;color:var(--muted)}
   <label data-t="party"></label><input name="party">
   <label data-t="subject"></label><input name="subject" required>
   <label data-t="dueDate"></label><input name="due" type="date">
-  <label data-t="file"></label><input name="file" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx">
+  <label data-t="assign"></label><select name="assigneeId"></select>
+  <label data-t="file" id="fileLabel"></label><input name="file" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx">
   <div class="actions"><button type="button" id="cancel" data-t="cancel"></button><button class="primary" id="save" data-t="save"></button></div>
 </form>
 
@@ -89,8 +110,8 @@ form label{display:block;margin:10px 0 3px;font-size:13px;color:var(--muted)}
 const API_URL = 'https://script.google.com/macros/s/AKfycbx-vz0s2FGD_swHQagGIbKeG1MYIgvvbq03Q8hn3_FchfsJZ6XynCcw2U4AWfK0UAcY/exec';
 
 const T = {
-  km: {title:'ឯកសារប្រចាំថ្ងៃ',pending:'កំពុងរង់ចាំ',due:'ដល់កំណត់',done:'រួចរាល់',all:'ទាំងអស់',in:'ឯកសារចូល',out:'ឯកសារចេញ',add:'+ ចុះបញ្ជីឯកសារ',search:'ស្វែងរក…',docs:'ឯកសារ',report:'របាយការណ៍',total:'សរុប',late:'ហួសកំណត់',parties:'តាមស្ថាប័ន',comment:'មតិយោបល់…',sendReport:'ផ្ញើរបាយការណ៍ទៅ Telegram',sent:'បានផ្ញើហើយ',none:'គ្មាន',type:'ប្រភេទ',number:'លេខឯកសារ',date:'កាលបរិច្ឆេទ',party:'ស្ថាប័នផ្ញើ / ទទួល',subject:'កម្មវត្ថុ',dueDate:'ថ្ងៃផុតកំណត់',file:'ភ្ជាប់ឯកសារ (មិនលើស 8MB)',cancel:'បោះបង់',save:'រក្សាទុក',open:'បើកឯកសារ',markDone:'សម្គាល់ថារួច',reopen:'បើកវិញ',loading:'កំពុងផ្ទុក…',empty:'គ្មានឯកសារ',denied:'អ្នកមិនទាន់មានសិទ្ធិទេ។ សូមផ្ញើលេខ ID នេះទៅអ្នកគ្រប់គ្រង៖ ',error:'មានបញ្ហា៖ ',big:'ឯកសារធំពេក',demo:'ទិន្នន័យសាកល្បង មិនត្រូវបានរក្សាទុកទេ'},
-  en: {title:'Daily Documents',pending:'Pending',due:'Due',done:'Done',all:'All',in:'Incoming',out:'Outgoing',add:'+ Register document',search:'Search…',docs:'Documents',report:'Report',total:'Total',late:'Overdue',parties:'By sender / receiver',comment:'Comment…',sendReport:'Send report to Telegram',sent:'Sent',none:'None',type:'Type',number:'Document number',date:'Date',party:'From / To',subject:'Subject',dueDate:'Deadline',file:'Attach file (max 8MB)',cancel:'Cancel',save:'Save',open:'Open file',markDone:'Mark done',reopen:'Reopen',loading:'Loading…',empty:'No documents',denied:'You do not have access yet. Send this ID to your admin: ',error:'Problem: ',big:'File is too large',demo:'Demo data, nothing is saved'}
+  km: {assign:'ប្រគល់ឲ្យ',everyone:'មិនទាន់ប្រគល់',edit:'កែប្រែ',remove:'លុប',confirmDelete:'លុបឯកសារនេះ?',pdf:'របាយការណ៍ PDF សម្រាប់បោះពុម្ព',editTitle:'កែប្រែឯកសារ',newTitle:'ឯកសារថ្មី',mine:'ការងារខ្ញុំ',free:'មិនទាន់មានអ្នកធ្វើ',doing:'ខ្ញុំធ្វើ',finished:'ខ្ញុំធ្វើរួច',showAll:'← បង្ហាញទាំងអស់',rate:'អត្រាសម្រេច',team:'ការងារតាមបុគ្គល',teamRow:'កំពុងធ្វើ {0} · រួច {1}',export:'ទាញយក Excel (CSV)',title:'ឯកសារប្រចាំថ្ងៃ',pending:'កំពុងរង់ចាំ',due:'ដល់កំណត់',done:'រួចរាល់',all:'ទាំងអស់',in:'ឯកសារចូល',out:'ឯកសារចេញ',add:'+ ចុះបញ្ជីឯកសារ',search:'ស្វែងរក…',docs:'ឯកសារ',report:'របាយការណ៍',total:'សរុប',late:'ហួសកំណត់',parties:'តាមស្ថាប័ន',comment:'មតិយោបល់…',sendReport:'ផ្ញើរបាយការណ៍ទៅ Telegram',sent:'បានផ្ញើហើយ',none:'គ្មាន',type:'ប្រភេទ',number:'លេខឯកសារ',date:'កាលបរិច្ឆេទ',party:'ស្ថាប័នផ្ញើ / ទទួល',subject:'កម្មវត្ថុ',dueDate:'ថ្ងៃផុតកំណត់',file:'ភ្ជាប់ឯកសារ (មិនលើស 8MB)',cancel:'បោះបង់',save:'រក្សាទុក',open:'បើកឯកសារ',markDone:'សម្គាល់ថារួច',reopen:'បើកវិញ',loading:'កំពុងផ្ទុក…',empty:'គ្មានឯកសារ',denied:'អ្នកមិនទាន់មានសិទ្ធិទេ។ សូមផ្ញើលេខ ID នេះទៅអ្នកគ្រប់គ្រង៖ ',error:'មានបញ្ហា៖ ',big:'ឯកសារធំពេក',demo:'ទិន្នន័យសាកល្បង មិនត្រូវបានរក្សាទុកទេ'},
+  en: {assign:'Assign to',everyone:'Not assigned',edit:'Edit',remove:'Delete',confirmDelete:'Delete this document?',pdf:'Printable PDF report',editTitle:'Edit document',newTitle:'New document',mine:'My work',free:'Not taken',doing:"I'm doing it",finished:'I finished',showAll:'← Show all',rate:'Completion rate',team:'Work by person',teamRow:'{0} doing · {1} finished',export:'Get Excel file (CSV)',title:'Daily Documents',pending:'Pending',due:'Due',done:'Done',all:'All',in:'Incoming',out:'Outgoing',add:'+ Register document',search:'Search…',docs:'Documents',report:'Report',total:'Total',late:'Overdue',parties:'By sender / receiver',comment:'Comment…',sendReport:'Send report to Telegram',sent:'Sent',none:'None',type:'Type',number:'Document number',date:'Date',party:'From / To',subject:'Subject',dueDate:'Deadline',file:'Attach file (max 8MB)',cancel:'Cancel',save:'Save',open:'Open file',markDone:'Mark done',reopen:'Reopen',loading:'Loading…',empty:'No documents',denied:'You do not have access yet. Send this ID to your admin: ',error:'Problem: ',big:'File is too large',demo:'Demo data, nothing is saved'}
 };
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
@@ -99,6 +120,9 @@ let lang = 'km';
 try { lang = localStorage.getItem('lang') || 'km'; } catch (e) {}
 const EMOJIS = ['👍','👀','✅','❗'];
 const open_ = new Set();
+let focus = new URLSearchParams(location.search).get('doc');
+if (focus) open_.add(focus);
+let team = [], me = '', office = '', editing = null;
 let docs = [], filter = 'all', note = 'loading', extra = '';
 const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const today = () => iso(new Date());
@@ -118,12 +142,16 @@ const sample = [
   {id:'2',direction:'out',number:'002/26',date:today(),party:'Department B',subject:'Meeting invitation',due:'',status:'done',fileUrl:''}
 ];
 function demo(action, data) {
-  if (action === 'add') sample.unshift({...data.doc, id: String(Date.now()), status:'pending', fileUrl:''});
+  const person = id => id ? 'You' : '';
+  if (action === 'edit') Object.assign(sample.find(x => x.id === data.id), data.doc, {assignee: person(data.doc.assigneeId)});
+  if (action === 'delete') sample.splice(sample.findIndex(x => x.id === data.id), 1);
+  if (action === 'add') sample.unshift({...data.doc, assignee: person(data.doc.assigneeId), id: String(Date.now()), status:'pending', fileUrl:''});
   if (action === 'status') sample.find(d => d.id === data.id).status = data.status;
   const d = sample.find(x => x.id === data?.id);
   if (action === 'react') { const r = d.reactions ||= {}; if (r[data.emoji]) delete r[data.emoji]; else r[data.emoji] = {names:['You'], mine:true}; }
   if (action === 'comment') (d.comments ||= []).push({name:'You', text:data.text});
-  return {ok:true, docs: sample.map(d => ({reactions:{}, comments:[], ...d}))};
+  if (action === 'work') { d.work = data.state ? [{name:'You', state:data.state, at:today(), mine:true}] : []; if (data.state) d.status = data.state === 'done' ? 'done' : 'pending'; }
+  return {ok:true, team:[{id:'me', name:'You'}], me:'me', docs: sample.map(d => ({reactions:{}, comments:[], work:[], ...d}))};
 }
 
 function el(tag, text, cls) {
@@ -137,13 +165,17 @@ function render() {
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
   $('#lang').textContent = lang === 'km' ? 'EN' : 'ខ្មែរ';
   $('#q').placeholder = t.search;
+  $('#office').textContent = office;
   $('#sPending').textContent = docs.filter(d => d.status === 'pending').length;
   $('#sLate').textContent = docs.filter(isDue).length;
   $('#sDone').textContent = docs.filter(d => d.status === 'done').length;
   const q = $('#q').value.trim().toLowerCase();
-  const shown = docs.filter(d =>
-    (filter === 'all' || d.direction === filter || (filter === 'pending' && d.status === 'pending') || (filter === 'due' && isDue(d))) &&
-    [d.number, d.party, d.subject, d.date].join(' ').toLowerCase().includes(q));
+  const mine = d => d.status === 'pending' && ((me && d.assigneeId === me) || (d.work || []).some(w => w.mine && w.state === 'doing'));
+  const free = d => d.status === 'pending' && !d.assigneeId && !(d.work || []).length;
+  $('#showAll').hidden = !focus;
+  const shown = focus ? docs.filter(d => d.id === focus) : docs.filter(d =>
+    ((filter === 'mine' && mine(d)) || (filter === 'free' && free(d)) || filter === 'all' || d.direction === filter || (filter === 'pending' && d.status === 'pending') || (filter === 'due' && isDue(d))) &&
+    [d.number, d.party, d.subject, d.date, d.assignee].join(' ').toLowerCase().includes(q));
   $('#msg').textContent = note ? t[note] + extra : shown.length ? (API_URL ? '' : t.demo) : t.empty;
   $('#list').replaceChildren(...shown.map(card));
   renderReport();
@@ -158,14 +190,30 @@ function btn(text, onclick, cls) {
   };
   return b;
 }
-async function reload() { docs = (await api('list')).docs; render(); }
+async function fetchDocs() {
+  const j = await api('list');
+  docs = j.docs; team = j.team || []; me = j.me || ''; office = j.office || '';
+}
+async function reload() { await fetchDocs(); render(); }
 function card(d) {
   const t = T[lang], c = el('div', '', 'card'), top = el('div', '', 'top');
   const state = d.status === 'done' ? ['done', t.done] : isDue(d) ? ['late', t.due] : ['', t.pending];
+  const soon = d.status === 'pending' && d.due && d.due <= iso(new Date(Date.now() + 2 * 86400000));
+  c.classList.add(...[state[0] || (soon ? 'soon' : '')].filter(Boolean));
   top.append(el('small', [(d.direction === 'in' ? '📥 ' : '📤 ') + t[d.direction], d.number, d.date].filter(Boolean).join(' · ')), el('span', state[1], 'badge ' + state[0]));
-  c.append(top, el('strong', d.subject));
-  if (d.party) c.append(el('small', d.party));
-  if (d.due) c.append(el('small', t.dueDate + ': ' + d.due));
+  const head = el('div', '', 'head'), expanded = open_.has(d.id);
+  head.append(top, el('strong', d.subject));
+  const meta = [d.party, d.assignee && '👤 ' + d.assignee, d.due && '⏰ ' + d.due].filter(Boolean).join('  ·  ');
+  if (meta) head.append(el('small', meta));
+  head.append(el('small', [...EMOJIS.filter(m => d.reactions?.[m]).map(m => m + ' ' + d.reactions[m].names.length),
+    (d.comments || []).length ? '💬 ' + d.comments.length : '', expanded ? '▲' : '▼'].filter(Boolean).join('   ')));
+  head.tabIndex = 0;
+  head.onclick = () => { expanded ? open_.delete(d.id) : open_.add(d.id); render(); };
+  head.onkeydown = e => { if (e.key === 'Enter') head.onclick(); };
+  c.append(head);
+  if (!expanded) return c;
+  const more = el('div', '', 'more');
+  c.append(more);
   const reacts = el('div', '', 'row');
   EMOJIS.forEach(m => {
     const r = (d.reactions || {})[m];
@@ -173,15 +221,27 @@ function card(d) {
     if (r) b.title = r.names.join(', ');
     reacts.append(b);
   });
-  reacts.append(btn('💬 ' + (d.comments || []).length, () => { open_.has(d.id) ? open_.delete(d.id) : open_.add(d.id); render(); }));
-  c.append(reacts);
+  const work = el('div', '', 'row work');
+  const my = (d.work || []).find(w => w.mine)?.state || '';
+  [['doing', '✋ '], ['done', '✅ ']].forEach(([state, icon]) => {
+    work.append(btn(icon + t[state === 'doing' ? 'doing' : 'finished'], async () => {
+      await api('work', {id:d.id, state: my === state ? '' : state}); await reload();
+    }, my === state ? 'chip on' : ''));
+  });
+  (d.work || []).forEach(w => more.append(el('small', (w.state === 'done' ? '✅ ' : '✋ ') + w.name + ' · ' + (w.at || ''))));
+  more.append(work, reacts);
   const row = el('div', '', 'row');
   row.append(btn(d.status === 'done' ? '↺ ' + t.reopen : '✓ ' + t.markDone, async () => {
     await api('status', {id:d.id, status: d.status === 'done' ? 'pending' : 'done'}); await reload();
   }));
   if (d.fileUrl.startsWith('https://')) row.append(btn('📎 ' + t.open, () => { tg && tg.openLink ? tg.openLink(d.fileUrl) : window.open(d.fileUrl); }));
-  c.append(row);
-  if (open_.has(d.id)) {
+  row.append(btn('✏️ ' + t.edit, () => openForm(d)));
+  row.append(btn('🗑 ' + t.remove, async () => {
+    if (!await ask(t.confirmDelete + '\n' + d.subject)) return;
+    await api('delete', {id:d.id}); await reload();
+  }, 'danger'));
+  more.append(row);
+  {
     const box = el('div', '', 'comments');
     (d.comments || []).forEach(m => { const p = el('div'); p.append(el('b', m.name + ': '), m.text); box.append(p); });
     const f = el('form'), input = el('input'), send = el('button', '➤', 'primary');
@@ -192,7 +252,7 @@ function card(d) {
       try { await api('comment', {id:d.id, text:input.value.trim()}); await reload(); }
       catch (err) { fail(err); send.disabled = false; }
     };
-    box.append(f); c.append(box);
+    box.append(f); more.append(box);
   }
   return c;
 }
@@ -209,15 +269,34 @@ function renderReport() {
   const parties = {};
   list.forEach(d => { if (d.party) parties[d.party] = (parties[d.party] || 0) + 1; });
   const top = Object.entries(parties).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  box.replaceChildren(stats, el('h2', t.late), ...(late.length ? late.map(d => line(d.subject, d.due)) : [el('small', t.none)]),
+  const done = list.filter(d => d.status === 'done').length, pct = list.length ? Math.round(done / list.length * 100) : 0;
+  const bar = el('div', '', 'bar'), fill = el('i'); fill.style.width = pct + '%'; bar.append(fill);
+  const people = {};
+  list.forEach(d => (d.work || []).forEach(w => { (people[w.name] ||= {doing:0, done:0})[w.state]++; }));
+  const team = Object.entries(people).sort((a, b) => b[1].done - a[1].done);
+  box.replaceChildren(stats, el('h2', t.rate + ': ' + pct + '%'), bar,
+    el('h2', t.team), ...(team.length ? team.map(([n, p]) => line(n, t.teamRow.replace('{0}', p.doing).replace('{1}', p.done))) : [el('small', t.none)]),
+    el('h2', t.late), ...(late.length ? late.map(d => line(d.subject, d.due)) : [el('small', t.none)]),
     el('h2', t.parties), ...(top.length ? top.map(([p, n]) => line(p, String(n))) : [el('small', t.none)]));
+}
+const ask = text => new Promise(ok => tg && tg.initData && tg.showConfirm ? tg.showConfirm(text.slice(0, 250), ok) : ok(confirm(text)));
+function openForm(d) {
+  const t = T[lang], f = $('#form'), x = f.elements;
+  f.reset(); editing = d ? d.id : null;
+  x.assigneeId.replaceChildren(...[{id:'', name:t.everyone}, ...team].map(m => { const o = el('option', m.name); o.value = m.id; return o; }));
+  if (d && d.assigneeId && !team.some(m => m.id === d.assigneeId)) { const o = el('option', d.assignee); o.value = d.assigneeId; x.assigneeId.append(o); }
+  if (d) ['direction','number','date','party','subject','due','assigneeId'].forEach(k => x[k].value = d[k] || '');
+  else x.date.value = today();
+  $('#formTitle').textContent = d ? t.editTitle : t.newTitle;
+  x.file.hidden = $('#fileLabel').hidden = !!d;
+  show(true);
 }
 function fail(e) {
   const t = T[lang];
   alert(e.error === 'denied' ? t.denied + e.userId : t.error + e.message);
 }
 async function load() {
-  try { docs = (await api('list')).docs; note = ''; }
+  try { await fetchDocs(); note = ''; }
   catch (e) {
     if (e.error === 'denied') { note = 'denied'; extra = String(e.userId); }
     else { note = 'error'; extra = e.message; }
@@ -244,20 +323,35 @@ $('#sendReport').onclick = async () => {
   catch (e) { fail(e); }
   $('#sendReport').disabled = false;
 };
+$('#showAll').onclick = () => { focus = null; render(); };
+$('#export').onclick = async () => {
+  if (!$('#month').value) return;
+  $('#export').disabled = true;
+  try { await api('export', {month: $('#month').value}); alert(T[lang].sent); }
+  catch (e) { fail(e); }
+  $('#export').disabled = false;
+};
 $('#tabs').onclick = e => {
   if (!e.target.dataset.f) return;
   filter = e.target.dataset.f;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b === e.target));
   render();
 };
-$('#add').onclick = () => { $('#form').reset(); $('#form').date.value = today(); show(true); };
+$('#add').onclick = () => openForm(null);
+$('#pdf').onclick = async () => {
+  if (!$('#month').value) return;
+  $('#pdf').disabled = true;
+  try { await api('pdf', {month: $('#month').value}); alert(T[lang].sent); }
+  catch (e) { fail(e); }
+  $('#pdf').disabled = false;
+};
 $('#cancel').onclick = () => show(false);
 $('#form').onsubmit = async e => {
   e.preventDefault();
   const f = e.target, picked = f.elements.file.files[0];
   if (picked && picked.size > 8 * 1024 * 1024) return alert(T[lang].big);
   const doc = {};
-  ['direction','number','date','party','subject','due'].forEach(k => doc[k] = f.elements[k].value.trim());
+  ['direction','number','date','party','subject','due','assigneeId'].forEach(k => doc[k] = f.elements[k].value.trim());
   $('#save').disabled = true;
   try {
     let file = null;
@@ -265,7 +359,8 @@ $('#form').onsubmit = async e => {
       const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(picked); });
       file = {name: picked.name, type: picked.type || 'application/octet-stream', data};
     }
-    await api('add', {doc, file});
+    if (editing) await api('edit', {id:editing, doc});
+    else await api('add', {doc, file});
     show(false);
     await load();
   } catch (err) { fail(err); }
