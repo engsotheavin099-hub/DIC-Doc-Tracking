@@ -138,6 +138,7 @@ async function api(action, data) {
     body: JSON.stringify({action, initData: tg ? tg.initData : '', ...data})});
   const j = await r.json();
   if (!j.ok) throw Object.assign(new Error(j.error), j);
+  if (j.docs) fresh = j.docs;
   return j;
 }
 const sample = [
@@ -197,7 +198,11 @@ async function fetchDocs() {
   const j = await api('list');
   docs = j.docs; team = j.team || []; me = j.me || ''; office = j.office || '';
 }
-async function reload() { await fetchDocs(); render(); }
+let fresh = null;
+async function reload() {
+  if (API_URL && fresh) docs = fresh; else await fetchDocs();
+  fresh = null; render();
+}
 function card(d) {
   const t = T[lang], c = el('div', '', 'card'), top = el('div', '', 'top');
   const state = d.status === 'done' ? ['done', t.done] : isDue(d) ? ['late', t.due] : ['', t.pending];
@@ -307,8 +312,18 @@ function fail(e) {
   alert(e.error === 'denied' ? t.denied + e.userId : t.error + e.message);
 }
 async function load() {
-  try { await fetchDocs(); note = ''; }
+  const key = 'docs:' + (tg?.initDataUnsafe?.user?.id || '');
+  try {
+    const old = API_URL && JSON.parse(localStorage.getItem(key) || 'null');
+    if (old) { docs = old; render(); }
+  } catch (e) {}
+  try {
+    await fetchDocs(); note = ''; fresh = null;
+    try { localStorage.setItem(key, JSON.stringify(docs)); } catch (e) {}
+  }
   catch (e) {
+    docs = [];
+    try { localStorage.removeItem(key); } catch (x) {}
     if (e.error === 'denied') { note = 'denied'; extra = String(e.userId); }
     else { note = 'error'; extra = e.message; }
     $('#add').hidden = true;
@@ -395,7 +410,7 @@ $('#form').onsubmit = async e => {
     if (editing) await api('edit', {id:editing, doc});
     else await api('add', {doc, file});
     show(false);
-    await load();
+    await reload();
   } catch (err) { fail(err); }
   $('#save').disabled = false;
 };
