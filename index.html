@@ -61,6 +61,8 @@ header button{background:rgba(255,255,255,.18);border-color:transparent;color:#f
 .card strong{font-size:16px}
 .more{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
 .danger{color:#d63b3b}
+.person{display:flex;align-items:center;gap:8px;margin:0;padding:6px 2px;font-size:15px;color:var(--fg)}
+.person input{width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -100,7 +102,7 @@ header button{background:rgba(255,255,255,.18);border-color:transparent;color:#f
   <label data-t="party"></label><input name="party">
   <label data-t="subject"></label><input name="subject" required>
   <label data-t="dueDate"></label><input name="due" type="date">
-  <label data-t="assign"></label><select name="assigneeId"></select>
+  <label data-t="assign"></label><div id="people"></div><input name="otherNames" maxlength="200">
   <label data-t="file" id="fileLabel"></label><input name="file" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx">
   <div class="actions"><button type="button" id="cancel" data-t="cancel"></button><button class="primary" id="save" data-t="save"></button></div>
 </form>
@@ -110,8 +112,8 @@ header button{background:rgba(255,255,255,.18);border-color:transparent;color:#f
 const API_URL = 'https://script.google.com/macros/s/AKfycbx-vz0s2FGD_swHQagGIbKeG1MYIgvvbq03Q8hn3_FchfsJZ6XynCcw2U4AWfK0UAcY/exec';
 
 const T = {
-  km: {assign:'ប្រគល់ឲ្យ',everyone:'មិនទាន់ប្រគល់',edit:'កែប្រែ',remove:'លុប',confirmDelete:'លុបឯកសារនេះ?',pdf:'របាយការណ៍ PDF សម្រាប់បោះពុម្ព',editTitle:'កែប្រែឯកសារ',newTitle:'ឯកសារថ្មី',mine:'ការងារខ្ញុំ',free:'មិនទាន់មានអ្នកធ្វើ',doing:'ខ្ញុំធ្វើ',finished:'ខ្ញុំធ្វើរួច',showAll:'← បង្ហាញទាំងអស់',rate:'អត្រាសម្រេច',team:'ការងារតាមបុគ្គល',teamRow:'កំពុងធ្វើ {0} · រួច {1}',export:'ទាញយក Excel (CSV)',title:'ឯកសារប្រចាំថ្ងៃ',pending:'កំពុងរង់ចាំ',due:'ដល់កំណត់',done:'រួចរាល់',all:'ទាំងអស់',in:'ឯកសារចូល',out:'ឯកសារចេញ',add:'+ ចុះបញ្ជីឯកសារ',search:'ស្វែងរក…',docs:'ឯកសារ',report:'របាយការណ៍',total:'សរុប',late:'ហួសកំណត់',parties:'តាមស្ថាប័ន',comment:'មតិយោបល់…',sendReport:'ផ្ញើរបាយការណ៍ទៅ Telegram',sent:'បានផ្ញើហើយ',none:'គ្មាន',type:'ប្រភេទ',number:'លេខឯកសារ',date:'កាលបរិច្ឆេទ',party:'ស្ថាប័នផ្ញើ / ទទួល',subject:'កម្មវត្ថុ',dueDate:'ថ្ងៃផុតកំណត់',file:'ភ្ជាប់ឯកសារ (មិនលើស 8MB)',cancel:'បោះបង់',save:'រក្សាទុក',open:'បើកឯកសារ',markDone:'សម្គាល់ថារួច',reopen:'បើកវិញ',loading:'កំពុងផ្ទុក…',empty:'គ្មានឯកសារ',denied:'អ្នកមិនទាន់មានសិទ្ធិទេ។ សូមផ្ញើលេខ ID នេះទៅអ្នកគ្រប់គ្រង៖ ',error:'មានបញ្ហា៖ ',big:'ឯកសារធំពេក',demo:'ទិន្នន័យសាកល្បង មិនត្រូវបានរក្សាទុកទេ'},
-  en: {assign:'Assign to',everyone:'Not assigned',edit:'Edit',remove:'Delete',confirmDelete:'Delete this document?',pdf:'Printable PDF report',editTitle:'Edit document',newTitle:'New document',mine:'My work',free:'Not taken',doing:"I'm doing it",finished:'I finished',showAll:'← Show all',rate:'Completion rate',team:'Work by person',teamRow:'{0} doing · {1} finished',export:'Get Excel file (CSV)',title:'Daily Documents',pending:'Pending',due:'Due',done:'Done',all:'All',in:'Incoming',out:'Outgoing',add:'+ Register document',search:'Search…',docs:'Documents',report:'Report',total:'Total',late:'Overdue',parties:'By sender / receiver',comment:'Comment…',sendReport:'Send report to Telegram',sent:'Sent',none:'None',type:'Type',number:'Document number',date:'Date',party:'From / To',subject:'Subject',dueDate:'Deadline',file:'Attach file (max 8MB)',cancel:'Cancel',save:'Save',open:'Open file',markDone:'Mark done',reopen:'Reopen',loading:'Loading…',empty:'No documents',denied:'You do not have access yet. Send this ID to your admin: ',error:'Problem: ',big:'File is too large',demo:'Demo data, nothing is saved'}
+  km: {assign:'អ្នកទទួលបន្ទុក',others:'ឈ្មោះផ្សេងទៀត (ខណ្ឌដោយក្បៀស)',saved:'បានរក្សាទុក ✔',everyone:'មិនទាន់ប្រគល់',edit:'កែប្រែ',remove:'លុប',confirmDelete:'លុបឯកសារនេះ?',pdf:'របាយការណ៍ PDF សម្រាប់បោះពុម្ព',editTitle:'កែប្រែឯកសារ',newTitle:'ឯកសារថ្មី',mine:'ការងារខ្ញុំ',free:'មិនទាន់មានអ្នកធ្វើ',doing:'ខ្ញុំធ្វើ',finished:'ខ្ញុំធ្វើរួច',showAll:'← បង្ហាញទាំងអស់',rate:'អត្រាសម្រេច',team:'ការងារតាមបុគ្គល',teamRow:'កំពុងធ្វើ {0} · រួច {1}',export:'ទាញយក Excel (CSV)',title:'ឯកសារប្រចាំថ្ងៃ',pending:'កំពុងរង់ចាំ',due:'ដល់កំណត់',done:'រួចរាល់',all:'ទាំងអស់',in:'ឯកសារចូល',out:'ឯកសារចេញ',add:'+ ចុះបញ្ជីឯកសារ',search:'ស្វែងរក…',docs:'ឯកសារ',report:'របាយការណ៍',total:'សរុប',late:'ហួសកំណត់',parties:'តាមស្ថាប័ន',comment:'មតិយោបល់…',sendReport:'ផ្ញើរបាយការណ៍ទៅ Telegram',sent:'បានផ្ញើហើយ',none:'គ្មាន',type:'ប្រភេទ',number:'លេខឯកសារ',date:'កាលបរិច្ឆេទ',party:'ស្ថាប័នផ្ញើ / ទទួល',subject:'កម្មវត្ថុ',dueDate:'ថ្ងៃផុតកំណត់',file:'ភ្ជាប់ឯកសារ (មិនលើស 8MB)',cancel:'បោះបង់',save:'រក្សាទុក',open:'បើកឯកសារ',markDone:'សម្គាល់ថារួច',reopen:'បើកវិញ',loading:'កំពុងផ្ទុក…',empty:'គ្មានឯកសារ',denied:'អ្នកមិនទាន់មានសិទ្ធិទេ។ សូមផ្ញើលេខ ID នេះទៅអ្នកគ្រប់គ្រង៖ ',error:'មានបញ្ហា៖ ',big:'ឯកសារធំពេក',demo:'ទិន្នន័យសាកល្បង មិនត្រូវបានរក្សាទុកទេ'},
+  en: {assign:'Who will do it',others:'Other names (separate with commas)',saved:'Saved ✔',everyone:'Not assigned',edit:'Edit',remove:'Delete',confirmDelete:'Delete this document?',pdf:'Printable PDF report',editTitle:'Edit document',newTitle:'New document',mine:'My work',free:'Not taken',doing:"I'm doing it",finished:'I finished',showAll:'← Show all',rate:'Completion rate',team:'Work by person',teamRow:'{0} doing · {1} finished',export:'Get Excel file (CSV)',title:'Daily Documents',pending:'Pending',due:'Due',done:'Done',all:'All',in:'Incoming',out:'Outgoing',add:'+ Register document',search:'Search…',docs:'Documents',report:'Report',total:'Total',late:'Overdue',parties:'By sender / receiver',comment:'Comment…',sendReport:'Send report to Telegram',sent:'Sent',none:'None',type:'Type',number:'Document number',date:'Date',party:'From / To',subject:'Subject',dueDate:'Deadline',file:'Attach file (max 8MB)',cancel:'Cancel',save:'Save',open:'Open file',markDone:'Mark done',reopen:'Reopen',loading:'Loading…',empty:'No documents',denied:'You do not have access yet. Send this ID to your admin: ',error:'Problem: ',big:'File is too large',demo:'Demo data, nothing is saved'}
 };
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
@@ -121,6 +123,7 @@ try { lang = localStorage.getItem('lang') || 'km'; } catch (e) {}
 const EMOJIS = ['👍','👀','✅','❗'];
 const open_ = new Set();
 let focus = new URLSearchParams(location.search).get('doc');
+let act = new URLSearchParams(location.search).get('act');
 if (focus) open_.add(focus);
 let team = [], me = '', office = '', editing = null;
 let docs = [], filter = 'all', note = 'loading', extra = '';
@@ -142,10 +145,10 @@ const sample = [
   {id:'2',direction:'out',number:'002/26',date:today(),party:'Department B',subject:'Meeting invitation',due:'',status:'done',fileUrl:''}
 ];
 function demo(action, data) {
-  const person = id => id ? 'You' : '';
-  if (action === 'edit') Object.assign(sample.find(x => x.id === data.id), data.doc, {assignee: person(data.doc.assigneeId)});
+  const person = x => [x.assigneeId ? 'You' : '', x.otherNames].filter(Boolean).join(', ');
+  if (action === 'edit') Object.assign(sample.find(x => x.id === data.id), data.doc, {assignee: person(data.doc)});
   if (action === 'delete') sample.splice(sample.findIndex(x => x.id === data.id), 1);
-  if (action === 'add') sample.unshift({...data.doc, assignee: person(data.doc.assigneeId), id: String(Date.now()), status:'pending', fileUrl:''});
+  if (action === 'add') sample.unshift({...data.doc, assignee: person(data.doc), id: String(Date.now()), status:'pending', fileUrl:''});
   if (action === 'status') sample.find(d => d.id === data.id).status = data.status;
   const d = sample.find(x => x.id === data?.id);
   if (action === 'react') { const r = d.reactions ||= {}; if (r[data.emoji]) delete r[data.emoji]; else r[data.emoji] = {names:['You'], mine:true}; }
@@ -170,7 +173,7 @@ function render() {
   $('#sLate').textContent = docs.filter(isDue).length;
   $('#sDone').textContent = docs.filter(d => d.status === 'done').length;
   const q = $('#q').value.trim().toLowerCase();
-  const mine = d => d.status === 'pending' && ((me && d.assigneeId === me) || (d.work || []).some(w => w.mine && w.state === 'doing'));
+  const mine = d => d.status === 'pending' && ((me && String(d.assigneeId || '').split(',').includes(me)) || (d.work || []).some(w => w.mine && w.state === 'doing'));
   const free = d => d.status === 'pending' && !d.assigneeId && !(d.work || []).length;
   $('#showAll').hidden = !focus;
   const shown = focus ? docs.filter(d => d.id === focus) : docs.filter(d =>
@@ -283,10 +286,18 @@ const ask = text => new Promise(ok => tg && tg.initData && tg.showConfirm ? tg.s
 function openForm(d) {
   const t = T[lang], f = $('#form'), x = f.elements;
   f.reset(); editing = d ? d.id : null;
-  x.assigneeId.replaceChildren(...[{id:'', name:t.everyone}, ...team].map(m => { const o = el('option', m.name); o.value = m.id; return o; }));
-  if (d && d.assigneeId && !team.some(m => m.id === d.assigneeId)) { const o = el('option', d.assignee); o.value = d.assigneeId; x.assigneeId.append(o); }
-  if (d) ['direction','number','date','party','subject','due','assigneeId'].forEach(k => x[k].value = d[k] || '');
+  const ids = String(d?.assigneeId || '').split(',').filter(Boolean);
+  $('#people').replaceChildren(...team.map(m => {
+    const label = el('label', '', 'person'), box = el('input');
+    box.type = 'checkbox'; box.name = 'who'; box.value = m.id; box.checked = ids.includes(m.id);
+    label.append(box, m.name);
+    return label;
+  }));
+  if (d) ['direction','number','date','party','subject','due'].forEach(k => x[k].value = d[k] || '');
   else x.date.value = today();
+  const picked = team.filter(m => ids.includes(m.id)).map(m => m.name);
+  x.otherNames.value = String(d?.assignee || '').split(', ').filter(n => n && !picked.includes(n)).join(', ');
+  x.otherNames.placeholder = t.others;
   $('#formTitle').textContent = d ? t.editTitle : t.newTitle;
   x.file.hidden = $('#fileLabel').hidden = !!d;
   show(true);
@@ -303,6 +314,27 @@ async function load() {
     $('#add').hidden = true;
   }
   render();
+  await runAct();
+}
+async function runAct() {
+  const action = act, d = docs.find(x => x.id === focus), t = T[lang];
+  act = null;
+  if (!action || !d) return;
+  if (action === 'edit') return openForm(d);
+  const mine = (d.work || []).find(w => w.mine)?.state;
+  try {
+    if (action === 'doing' || action === 'done') {
+      if (!await ask(t[action === 'doing' ? 'doing' : 'finished'] + '\n' + d.subject)) return;
+      if (mine !== action) await api('work', {id:d.id, state:action});
+    } else if (action === 'reopen') {
+      if (!await ask(t.reopen + '\n' + d.subject)) return;
+      await api('status', {id:d.id, status:'pending'});
+    } else if (EMOJIS.includes(action)) {
+      if (!d.reactions?.[action]?.mine) await api('react', {id:d.id, emoji:action});
+    } else return;
+    await reload();
+    if (tg && tg.initData) tg.showAlert(t.saved, () => tg.close());
+  } catch (e) { fail(e); }
 }
 function show(formOpen) { $('#form').hidden = !formOpen; $('#home').hidden = formOpen; scrollTo(0, 0); }
 
@@ -351,7 +383,8 @@ $('#form').onsubmit = async e => {
   const f = e.target, picked = f.elements.file.files[0];
   if (picked && picked.size > 8 * 1024 * 1024) return alert(T[lang].big);
   const doc = {};
-  ['direction','number','date','party','subject','due','assigneeId'].forEach(k => doc[k] = f.elements[k].value.trim());
+  ['direction','number','date','party','subject','due','otherNames'].forEach(k => doc[k] = f.elements[k].value.trim());
+  doc.assigneeId = [...f.querySelectorAll('[name=who]:checked')].map(b => b.value).join(',');
   $('#save').disabled = true;
   try {
     let file = null;
